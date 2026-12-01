@@ -1,0 +1,154 @@
+SWITCH,   Input
+          Store SELECTOR
+
+// ---- Caso 1: pedir los dos números ----
+          LoadImmi 1
+          Subt SELECTOR
+          SkipCond 400
+          Jump CHECK2
+          JnS CAPTURA
+          Jump SWITCH
+
+// ---- Caso 2: hacer la multiplicación ----
+CHECK2,   LoadImmi 2
+          Subt SELECTOR
+          SkipCond 400
+          Jump CHECK3
+          JnS MUL
+          Load C
+          Output
+          Jump SWITCH
+
+// ---- Caso 3: hacer la división ----
+CHECK3,   LoadImmi 3
+          Subt SELECTOR
+          SkipCond 400
+          Jump CHECK4
+          JnS DIV
+          Load C
+          Output
+          Load R
+          Output
+          Jump SWITCH
+
+// ---- Caso 4: salir del programa ----
+CHECK4,   LoadImmi 4
+          Subt SELECTOR
+          SkipCond 400
+          Jump SWITCH
+          Jump TERMINAR
+
+TERMINAR, Halt
+
+
+// ============================================
+// Aquí se piden A y B al usuario
+// ============================================
+CAPTURA,  HEX 0
+          Input
+          Store A
+          Input
+          Store B
+          JumpI CAPTURA
+
+
+// ============================================
+// Multiplicación: A * B
+// Se toma el número más grande y se suma
+// varias veces, usando el más pequeño para
+// saber cuántas veces hacerlo.
+// ============================================
+MUL,      HEX 0
+          Load A
+          Subt B
+          SkipCond 000        // si A es menor que B
+          Jump AGEB
+          Jump ALTB
+
+AGEB,     Load A
+          Store BIG
+          Load B
+          Store SMALL
+          Jump MULINIT
+
+ALTB,     Load B
+          Store BIG
+          Load A
+          Store SMALL
+          Jump MULINIT
+
+// Empezamos el resultado en 0 y también
+// ponemos el contador en 0.
+MULINIT,  LoadImmi 0
+          Store C
+          Store I
+
+// Vamos sumando BIG hasta llegar a SMALL.
+MULFOR,   Load SMALL
+          Subt I
+          SkipCond 800        // si todavía faltan repeticiones
+          JumpI MUL            // si ya terminamos, regresamos
+          Load C
+          Add BIG
+          Store C
+          LoadImmi 1
+          Add I
+          Store I
+          Jump MULFOR
+
+
+// ============================================
+// División: A / B
+// Se hace restando B de A varias veces.
+// C guarda el resultado y R lo que sobra.
+// ============================================
+DIV,      HEX 0
+          Load B
+          SkipCond 400        // revisamos si B es 0
+          Jump DIVDO
+          Jump DIVZERO        // si B es 0, no dividimos
+
+// Si intentamos dividir entre 0,
+// dejamos ambos resultados en 0.
+DIVZERO,  LoadImmi 0
+          Store C
+          Store R
+          JumpI DIV
+
+// Aquí comienza la división normalmente.
+DIVDO,    LoadImmi 0
+          Store C
+          Load A
+          Store R
+
+// Revisamos si todavía podemos restarle B a R.
+DIVFOR,   Load R
+          Subt B
+          SkipCond 000        // si R es menor que B, ya terminamos
+          Jump DIVCONT
+          Jump DIVEND
+
+// Restamos B y aumentamos el contador
+// porque encontramos otra parte del cociente.
+DIVCONT,  Load R
+          Subt B
+          Store R
+          LoadImmi 1
+          Add C
+          Store C
+          Jump DIVFOR
+
+// Ya no se puede seguir restando,
+// así que regresamos al programa principal.
+DIVEND,   JumpI DIV
+
+
+// Variables que usamos durante el programa
+A,        DEC 0
+B,        DEC 0
+C,        DEC 0
+R,        DEC 0
+I,        DEC 0
+BIG,      DEC 0
+SMALL,    DEC 0
+SELECTOR, DEC 0
