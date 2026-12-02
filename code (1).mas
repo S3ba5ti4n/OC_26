@@ -1,0 +1,340 @@
+MAIN,        JnS F_HORIZ
+             JnS F_VERT
+             JnS F_TABL
+             JnS F_ESPIRAL
+             Jump MAIN          /vuelve a pintar todo desde el principio
+
+/ 1.a HORIZONTAL: renglones alternando color
+F_HORIZ,     HEX 0
+             LOAD D_BASE
+             STORE H_ROW_START
+             LOAD ROJO
+             STORE COLOR
+             LOAD C0
+             STORE H_IDX        /indice de renglon: 0..15
+
+H_LOOP,      LOAD H_IDX
+             SUBT P16
+             SkipConD 0C00      /H_IDX < 16 -> seguir
+             Jump F_HORIZ_RET
+             LOAD H_ROW_START
+             STORE D_PTR
+             LOAD P16
+             STORE LIM
+             LOAD N1
+             STORE INC
+             JnS PINTAR
+             LOAD H_ROW_START
+             ADD P16
+             STORE H_ROW_START
+             LOAD SUMA_RB
+             SUBT COLOR
+             STORE COLOR
+             LOAD H_IDX
+             ADD N1
+             STORE H_IDX
+             Jump H_LOOP
+F_HORIZ_RET, JumpI F_HORIZ
+
+
+/ 1.b VERTICALES: columnas alternando color
+
+F_VERT,      HEX 0
+             LOAD D_BASE
+             STORE V_COL_START
+             LOAD ROJO
+             STORE COLOR
+             LOAD C0
+             STORE V_IDX        /indice de columna: 0..15
+
+V_LOOP,      LOAD V_IDX
+             SUBT P16
+             SkipConD 0C00      /V_IDX < 16 -> seguir
+             Jump F_VERT_RET
+             LOAD V_COL_START
+             STORE D_PTR
+             LOAD P16
+             STORE LIM
+             LOAD P16
+             STORE INC
+             JnS PINTAR
+             LOAD V_COL_START
+             ADD N1
+             STORE V_COL_START
+             LOAD SUMA_RB
+             SUBT COLOR
+             STORE COLOR
+             LOAD V_IDX
+             ADD N1
+             STORE V_IDX
+             Jump V_LOOP
+F_VERT_RET,  JumpI F_VERT
+
+
+/ 1.c TABLERO: 8x8 casillas, cada una un bloque de 2x2 celdas
+
+F_TABL,      HEX 0
+             LOAD D_BASE
+             STORE T_FILA_PTR
+             LOAD NEGRO
+             STORE T_ROW_COLOR
+             LOAD C0
+             STORE T_FIDX       /indice de fila de bloques: 0..7
+
+T_FILA_LOOP, LOAD T_FIDX
+             SUBT P8
+             SkipConD 0C00      /T_FIDX < 8 -> seguir
+             Jump F_TABL_RET
+             LOAD T_ROW_COLOR
+             STORE COLOR
+             LOAD T_FILA_PTR
+             STORE T_AUX_PTR
+             LOAD C0
+             STORE T_CIDX       /indice de columna de bloques: 0..7
+
+T_COL_LOOP,  LOAD T_CIDX
+             SUBT P8
+             SkipConD 0C00      /T_CIDX < 8 -> seguir
+             Jump T_FIN_FILA
+             /renglon superior del bloque (2 celdas)
+             LOAD T_AUX_PTR
+             STORE D_PTR
+             LOAD P2
+             STORE LIM
+             LOAD N1
+             STORE INC
+             JnS PINTAR
+             /renglon inferior del bloque (2 celdas)
+             LOAD T_AUX_PTR
+             ADD P16
+             STORE D_PTR
+             LOAD P2
+             STORE LIM
+             LOAD N1
+             STORE INC
+             JnS PINTAR
+             /siguiente bloque de la misma fila
+             LOAD T_AUX_PTR
+             ADD P2
+             STORE T_AUX_PTR
+             LOAD SUMA_NB
+             SUBT COLOR
+             STORE COLOR
+             LOAD T_CIDX
+             ADD N1
+             STORE T_CIDX
+             Jump T_COL_LOOP
+
+T_FIN_FILA,  LOAD T_FILA_PTR
+             ADD P32
+             STORE T_FILA_PTR
+             LOAD SUMA_NB
+             SUBT T_ROW_COLOR
+             STORE T_ROW_COLOR
+             LOAD T_FIDX
+             ADD N1
+             STORE T_FIDX
+             Jump T_FILA_LOOP
+F_TABL_RET,  JumpI F_TABL
+
+
+/ 1.d ESPIRAL: ABAJO, DERECHA, ARRIBA, IZQUIERDA
+/ Todo el trazo se pinta de un solo color: NARANJA.
+
+F_ESPIRAL,   HEX 0
+             LOAD C0
+             STORE E_TOP
+             LOAD C15
+             STORE E_BOTTOM
+             LOAD C0
+             STORE E_LEFT
+             LOAD C15
+             STORE E_RIGHT
+             LOAD D_BASE
+             STORE D_PTR
+             LOAD NARANJA
+             STORE COLOR
+
+E_CICLO,     LOAD E_TOP
+             SUBT E_BOTTOM
+             SUBT N1
+             SkipConD 0C00
+             Jump F_ESPIRAL_RET
+             LOAD E_LEFT
+             SUBT E_RIGHT
+             SUBT N1
+             SkipConD 0C00
+             Jump F_ESPIRAL_RET
+
+             /----- ABAJO: columna E_LEFT, de E_TOP a E_BOTTOM -----
+             LOAD E_BOTTOM
+             SUBT E_TOP
+             ADD N1
+             STORE LIM
+             LOAD P16
+             STORE INC
+             JnS PINTAR
+             LOAD E_LEFT
+             ADD N1
+             STORE E_LEFT
+             LOAD D_PTR
+             ADD N1
+             STORE D_PTR
+
+             LOAD E_TOP
+             SUBT E_BOTTOM
+             SUBT N1
+             SkipConD 0C00
+             Jump F_ESPIRAL_RET
+             LOAD E_LEFT
+             SUBT E_RIGHT
+             SUBT N1
+             SkipConD 0C00
+             Jump F_ESPIRAL_RET
+
+             /----- DERECHA: renglon E_BOTTOM, de E_LEFT a E_RIGHT -----
+             LOAD E_RIGHT
+             SUBT E_LEFT
+             ADD N1
+             STORE LIM
+             LOAD N1
+             STORE INC
+             JnS PINTAR
+             LOAD E_BOTTOM
+             SUBT N1
+             STORE E_BOTTOM
+             LOAD D_PTR
+             SUBT P16
+             STORE D_PTR
+
+             LOAD E_TOP
+             SUBT E_BOTTOM
+             SUBT N1
+             SkipConD 0C00
+             Jump F_ESPIRAL_RET
+             LOAD E_LEFT
+             SUBT E_RIGHT
+             SUBT N1
+             SkipConD 0C00
+             Jump F_ESPIRAL_RET
+
+             /----- ARRIBA: columna E_RIGHT, de E_BOTTOM a E_TOP -----
+             LOAD E_BOTTOM
+             SUBT E_TOP
+             ADD N1
+             STORE LIM
+             LOAD M16
+             STORE INC
+             JnS PINTAR
+             LOAD E_RIGHT
+             SUBT N1
+             STORE E_RIGHT
+             LOAD D_PTR
+             SUBT N1
+             STORE D_PTR
+
+             LOAD E_TOP
+             SUBT E_BOTTOM
+             SUBT N1
+             SkipConD 0C00
+             Jump F_ESPIRAL_RET
+             LOAD E_LEFT
+             SUBT E_RIGHT
+             SUBT N1
+             SkipConD 0C00
+             Jump F_ESPIRAL_RET
+
+             /----- IZQUIERDA: renglon E_TOP, de E_RIGHT a E_LEFT -----
+             LOAD E_RIGHT
+             SUBT E_LEFT
+             ADD N1
+             STORE LIM
+             LOAD NEG1
+             STORE INC
+             JnS PINTAR
+             LOAD E_TOP
+             ADD N1
+             STORE E_TOP
+             LOAD D_PTR
+             ADD P16
+             STORE D_PTR
+
+             Jump E_CICLO
+F_ESPIRAL_RET,JumpI F_ESPIRAL
+
+
+/ SUBRUTINA GENERICA PINTAR (compartida por los 4 patrones)
+/ Pinta LIM celdas a partir de D_PTR, avanzando INC celdas
+/ cada vez, usando el color guardado en COLOR. No debe
+/ llamarse con LIM<=0.
+
+COLOR,       HEX 0000
+I_P,         DEC 0
+INC,         DEC 0
+LIM,         DEC 0
+PINTAR,      HEX 0
+             LoadImmi 0
+             STORE I_P
+P_FOR,       LOAD I_P
+             SUBT LIM
+             SkipConD 0C00      /i<LIM
+             Jump P_RETURN
+             LOAD COLOR
+             StoreI D_PTR
+             LOAD D_PTR
+             ADD INC
+             STORE D_PTR
+             LOAD I_P
+             ADD N1
+             STORE I_P
+             Jump P_FOR
+P_RETURN,    LOAD D_PTR
+             SUBT INC
+             STORE D_PTR        /regresar a la ultima celda pintada
+             JumpI PINTAR
+
+
+/ DATOS COMPARTIDOS
+
+D_BASE,      HEX 0F00
+D_FIN,       HEX 0FFF
+D_PTR,       HEX 0F00
+/R: X111 1100 0000 0000 -> HEX 7C00
+/B: X000 0000 0001 1111 -> HEX 001F
+ROJO,        HEX 7C00
+AZUL,        HEX 001F
+SUMA_RB,     HEX 7C1F         /ROJO+AZUL, para alternar entre los dos colores
+NEGRO,       HEX 0000
+BLANCO,      HEX 7FFF
+SUMA_NB,     HEX 7FFF         /NEGRO+BLANCO, para alternar entre los dos colores
+/NARANJA (R=31,G=20,B=0 en el formato 5-5-5 de este display)
+NARANJA,     HEX 7E80
+C0,          DEC 0
+C15,         DEC 15
+P2,          DEC 2
+P8,          DEC 8
+P16,         DEC 16
+M16,         DEC -16
+P32,         DEC 32
+N1,          DEC 1
+NEG1,        DEC -1
+
+
+/ DATOS PROPIOS DE CADA PATRON
+
+H_ROW_START, HEX 0F00
+H_IDX,       DEC 0
+
+V_COL_START, HEX 0F00
+V_IDX,       DEC 0
+
+T_FILA_PTR,  HEX 0F00
+T_AUX_PTR,   HEX 0F00
+T_FIDX,      DEC 0
+T_CIDX,      DEC 0
+T_ROW_COLOR, HEX 0000
+
+E_TOP,       DEC 0
+E_BOTTOM,    DEC 0
+E_LEFT,      DEC 0
+E_RIGHT,     DEC 0
